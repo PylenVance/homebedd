@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { Canvas as FabricCanvas, FabricImage, Polygon, FabricText } from "fabric";
+import { Canvas as FabricCanvas, FabricImage, Polygon, FabricText, FabricObject, SerializedShadowOptions } from "fabric";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
-import { Upload, Download, RotateCcw } from "lucide-react";
+import { Upload, Download, RotateCcw, Sparkles, Zap, Clock, AlertTriangle, DollarSign } from "lucide-react";
 
 export const ImageEditor = () => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -21,17 +21,65 @@ export const ImageEditor = () => {
   const CANVAS_WIDTH = 1280;
   const CANVAS_HEIGHT = 803;
 
+  const templates = [
+    {
+      id: "op aanvraag",
+      label: "OP AANVRAAG",
+      text: "OP AANVRAAG",
+      icon: Clock,
+      color: "from-blue-500 to-blue-600",
+      bgColor: "#3B82F6",
+      description: "Available on request"
+    },
+    {
+      id: "uitverkocht",
+      label: "UITVERKOCHT",
+      text: "UITVERKOCHT",
+      icon: AlertTriangle,
+      color: "from-red-500 to-red-600",
+      bgColor: "#EF4444",
+      description: "Sold out"
+    },
+    {
+      id: "beperkt",
+      label: "BEPERKT",
+      text: "BEPERKT AANTAL",
+      icon: Zap,
+      color: "from-orange-500 to-red-500",
+      bgColor: "#F97316",
+      description: "Limited quantity"
+    },
+    {
+      id: "uit assortiment",
+      label: "UIT ASSORTIMENT",
+      text: "UIT ASSORTIMENT",
+      icon: AlertTriangle,
+      color: "from-gray-500 to-gray-600",
+      bgColor: "#6B7280",
+      description: "Out of stock"
+    },
+    {
+      id: "aanbetaling vereist",
+      label: "AANBETALING",
+      text: "AANBETALING\nVEREIST",
+      icon: DollarSign,
+      color: "from-green-500 to-green-600",
+      bgColor: "#10B981",
+      description: "Deposit required",
+      isTwoLines: true
+    }
+  ];
+
   useEffect(() => {
     if (!canvasRef.current) return;
 
     const canvas = new FabricCanvas(canvasRef.current, {
       width: CANVAS_WIDTH,
       height: CANVAS_HEIGHT,
-      backgroundColor: "#f8fafc",
+      backgroundColor: "rgba(248, 250, 252, 0.8)",
     });
 
     setFabricCanvas(canvas);
-    console.log("Canvas ready! Upload an image to get started.");
 
     return () => {
       canvas.dispose();
@@ -82,8 +130,6 @@ export const ImageEditor = () => {
             setUploadedImage(resizedImg);
             
             addBanner();
-            
-            console.log("Image uploaded successfully!");
           });
         }
       });
@@ -101,41 +147,22 @@ export const ImageEditor = () => {
       fabricCanvas.remove(bannerObjects.text);
     }
 
-    let textContent;
-    let isTwoLines = false;
+    const template = templates.find(t => t.id === selectedTemplate) || templates[1];
     
-    switch(selectedTemplate) {
-      case "op aanvraag":
-        textContent = "OP AANVRAAG";
-        break;
-      case "uitverkocht":
-        textContent = "UITVERKOCHT";
-        break;
-      case "uit assortiment":
-        textContent = "UIT ASSORTIMENT";
-        break;
-      case "aanbetaling vereist":
-        textContent = "AANBETALING\nVEREIST";
-        isTwoLines = true;
-        break;
-      default:
-        textContent = "UITVERKOCHT";
-    }
-
-    const bannerHeight = 80;
-    const bannerWidth = 600;
-    const bannerLeft = -70;
-    const bannerTop = 270;
-    const angle = -40;
+    const bannerHeight = 90;
+    const bannerWidth = 650;
+    const bannerLeft = -80;
+    const bannerTop = 260;
+    const angle = -38;
     
-    // Create banner
+    // Create modern banner with gradient effect
     const banner = new Polygon([
       { x: 0, y: 0 },
       { x: bannerWidth, y: 0 },
       { x: bannerWidth - bannerHeight, y: bannerHeight },
       { x: -bannerHeight, y: bannerHeight }
     ], {
-      fill: '#ff8717',
+      fill: template.bgColor,
       left: bannerLeft,
       top: bannerTop,
       angle: angle,
@@ -147,42 +174,70 @@ export const ImageEditor = () => {
       lockRotation: true,
       lockScalingX: true,
       lockScalingY: true,
+      shadow: {
+        color: 'rgba(0, 0, 0, 0.3)',
+        blur: 15,
+        offsetX: 5,
+        offsetY: 5,
+        affectStroke: false,
+        includeDefaultValues: false,
+        nonScaling: false,
+        id: 0,
+        toSVG: function (object: FabricObject): string {
+          throw new Error("Function not implemented.");
+        },
+        toObject: function (): Partial<SerializedShadowOptions> {
+          throw new Error("Function not implemented.");
+        }
+      }
     });
 
-    // Calculate the actual center of the banner polygon
-    // The banner is a parallelogram, so we need to find its geometric center
-    const bannerCenterRelativeX = (bannerWidth - bannerHeight) / 2; // Center X relative to banner origin
-    const bannerCenterRelativeY = bannerHeight / 2; // Center Y relative to banner origin
+    // Calculate text position
+    const bannerCenterRelativeX = (bannerWidth - bannerHeight) / 2;
+    const bannerCenterRelativeY = bannerHeight / 2;
     
-    // Apply rotation to get the actual center position
     const angleRad = (angle * Math.PI) / 180;
     const rotatedCenterX = bannerCenterRelativeX * Math.cos(angleRad) - bannerCenterRelativeY * Math.sin(angleRad);
     const rotatedCenterY = bannerCenterRelativeX * Math.sin(angleRad) + bannerCenterRelativeY * Math.cos(angleRad);
     
-    // Final text position
     const textLeft = bannerLeft + rotatedCenterX;
     const textTop = bannerTop + rotatedCenterY;
 
-    // Create text
-    const text = new FabricText(textContent, {
-  fontSize: isTwoLines ? 24 : 28,
-  fill: '#ffffff',
-  fontFamily: 'Bebas Neue, Arial, sans-serif', // modern bold banner font
-  fontWeight: 'bold',
-  lineHeight: isTwoLines ? 0.8 : 1,
-  left: textLeft,
-  top: textTop,
-  angle: angle,
-  originX: 'center',
-  originY: 'center',
-  selectable: false,
-  lockMovementX: true,
-  lockMovementY: true,
-  lockRotation: true,
-  lockScalingX: true,
-  lockScalingY: true,
-});
-
+    // Create modern text
+    const text = new FabricText(template.text, {
+      fontSize: template.isTwoLines ? 26 : 32,
+      fill: '#ffffff',
+      fontFamily: 'Inter, system-ui, -apple-system, sans-serif',
+      fontWeight: '900',
+      lineHeight: template.isTwoLines ? 0.85 : 1,
+      left: textLeft,
+      top: textTop,
+      angle: angle,
+      originX: 'center',
+      originY: 'center',
+      selectable: false,
+      lockMovementX: true,
+      lockMovementY: true,
+      lockRotation: true,
+      lockScalingX: true,
+      lockScalingY: true,
+      shadow: {
+        color: 'rgba(0, 0, 0, 0.5)',
+        blur: 4,
+        offsetX: 2,
+        offsetY: 2,
+        affectStroke: false,
+        includeDefaultValues: false,
+        nonScaling: false,
+        id: 0,
+        toSVG: function (object: FabricObject): string {
+          throw new Error("Function not implemented.");
+        },
+        toObject: function (): Partial<SerializedShadowOptions> {
+          throw new Error("Function not implemented.");
+        }
+      }
+    });
 
     fabricCanvas.add(banner);
     fabricCanvas.add(text);
@@ -201,12 +256,11 @@ export const ImageEditor = () => {
   const handleClearCanvas = () => {
     if (!fabricCanvas) return;
     fabricCanvas.clear();
-    fabricCanvas.backgroundColor = "#f8fafc";
+    fabricCanvas.backgroundColor = "rgba(248, 250, 252, 0.8)";
     fabricCanvas.renderAll();
     setUploadedImage(null);
     setBannerObjects({ banner: null, text: null });
     setSelectedTemplate("uitverkocht");
-    console.log("Canvas cleared!");
   };
 
   const handleDownload = () => {
@@ -222,19 +276,27 @@ export const ImageEditor = () => {
       img.onload = () => {
         tempCtx.drawImage(img, 0, 0, IMAGE_WIDTH, IMAGE_HEIGHT);
         
-        const bannerHeight = 80;
-        const bannerWidth = 600;
-        const bannerLeft = -70;
-        const bannerTop = 270;
-        const angle = -40;
+        const template = templates.find(t => t.id === selectedTemplate) || templates[1];
+        const bannerHeight = 90;
+        const bannerWidth = 650;
+        const bannerLeft = -80;
+        const bannerTop = 260;
+        const angle = -38;
         const angleRad = (angle * Math.PI) / 180;
 
-        // Draw banner
+        // Draw banner with shadow
         tempCtx.save();
+        
+        // Draw shadow
+        tempCtx.shadowColor = 'rgba(0, 0, 0, 0.3)';
+        tempCtx.shadowBlur = 15;
+        tempCtx.shadowOffsetX = 5;
+        tempCtx.shadowOffsetY = 5;
+        
         tempCtx.translate(bannerLeft, bannerTop);
         tempCtx.rotate(angleRad);
         
-        tempCtx.fillStyle = '#ff8717';
+        tempCtx.fillStyle = template.bgColor;
         tempCtx.beginPath();
         tempCtx.moveTo(0, 0);
         tempCtx.lineTo(bannerWidth, 0);
@@ -244,7 +306,7 @@ export const ImageEditor = () => {
         tempCtx.fill();
         tempCtx.restore();
 
-        // Calculate text position for download (same logic as canvas)
+        // Calculate text position
         const bannerCenterRelativeX = (bannerWidth - bannerHeight) / 2;
         const bannerCenterRelativeY = bannerHeight / 2;
         
@@ -254,55 +316,39 @@ export const ImageEditor = () => {
         const textX = bannerLeft + rotatedCenterX;
         const textY = bannerTop + rotatedCenterY;
         
-        let textContent;
-        let isTwoLines = false;
-        let fontSize = 36;
+        const fontSize = template.isTwoLines ? 34 : 42;
         
-        switch(selectedTemplate) {
-          case "op aanvraag":
-            textContent = "OP AANVRAAG";
-            break;
-          case "uitverkocht":
-            textContent = "UITVERKOCHT";
-            break;
-          case "uit assortiment":
-            textContent = "UIT ASSORTIMENT";
-            break;
-          case "aanbetaling vereist":
-            textContent = "AANBETALING\nVEREIST";
-            isTwoLines = true;
-            fontSize = 32;
-            break;
-          default:
-            textContent = "UITVERKOCHT";
-        }
-        
-        // Draw text
+        // Draw text with shadow
         tempCtx.save();
         tempCtx.translate(textX, textY);
         tempCtx.rotate(angleRad);
-        tempCtx.font = `bold ${fontSize}px 'Bebas Neue', Arial, sans-serif`;
-        tempCtx.fillStyle = '#ffffff';
+        tempCtx.font = `900 ${fontSize}px Inter, system-ui, -apple-system, sans-serif`;
         tempCtx.textAlign = 'center';
         tempCtx.textBaseline = 'middle';
         
-        if (isTwoLines) {
-          const lines = textContent.split('\n');
-          tempCtx.fillText(lines[0], 0, -fontSize/2);
-          tempCtx.fillText(lines[1], 0, fontSize/2);
+        // Text shadow
+        tempCtx.shadowColor = 'rgba(0, 0, 0, 0.5)';
+        tempCtx.shadowBlur = 4;
+        tempCtx.shadowOffsetX = 2;
+        tempCtx.shadowOffsetY = 2;
+        
+        tempCtx.fillStyle = '#ffffff';
+        
+        if (template.isTwoLines) {
+          const lines = template.text.split('\n');
+          tempCtx.fillText(lines[0], 0, -fontSize/2.5);
+          tempCtx.fillText(lines[1], 0, fontSize/2.5);
         } else {
-          tempCtx.fillText(textContent, 0, 0);
+          tempCtx.fillText(template.text, 0, 0);
         }
         
         tempCtx.restore();
         
         const dataURL = tempCanvas.toDataURL('image/png');
         const link = document.createElement('a');
-        link.download = 'image-with-banner.png';
+        link.download = `homebed-${selectedTemplate.replace(' ', '-')}-banner.png`;
         link.href = dataURL;
         link.click();
-        
-        console.log("High-resolution image downloaded successfully!");
       };
       
       const originalImage = uploadedImage.getElement();
@@ -316,30 +362,39 @@ export const ImageEditor = () => {
   };
 
   return (
-    <div className="w-full max-w-6xl mx-auto p-6 space-y-6">
-      <div className="text-center space-y-4">
-        <h1 className="text-4xl font-bold bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent">
-          HomeBed Foto Editor
-        </h1>
-        <p className="text-muted-foreground text-lg">
-          Upload your image and add a custom banner label
-        </p>
-        <p className="text-sm text-muted-foreground">
-          Images will be automatically resized to {IMAGE_WIDTH}x{IMAGE_HEIGHT} pixels
-        </p>
-      </div>
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50">
+      <div className="w-full max-w-7xl mx-auto p-6 space-y-8">
+        {/* Header */}
+        <div className="text-center space-y-6 py-8">
+          
+          <h1 className="text-5xl font-black bg-gradient-to-r from-gray-900 via-gray-700 to-gray-900 bg-clip-text text-transparent">
+            HomeBed Studio
+          </h1>
+          <p className="text-xl text-gray-800 font-medium max-w-2xl mx-auto leading-relaxed transition-colors duration-300 hover:text-gray-950">
+              Maak je foto's shop-ready met extra gemak en een modern design.
+          </p>
+          <div className="inline-flex items-center gap-2 px-4 py-2 bg-white/60 backdrop-blur-sm rounded-full border border-white/20">
+            <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
+            <span className="text-sm font-medium text-gray-600">
+              Auto-resize to {IMAGE_WIDTH}×{IMAGE_HEIGHT}px
+            </span>
+          </div>
+        </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <Card className="p-6 space-y-6">
-          <div className="space-y-4">
-            <div>
-              <Label htmlFor="image-upload" className="text-base font-semibold">
-                Upload Image
-              </Label>
-              <div className="mt-2">
+        <div className="grid grid-cols-1 xl:grid-cols-4 gap-8">
+          {/* Controls Panel */}
+          <div className="xl:col-span-1 space-y-6">
+            {/* Upload Section */}
+            <Card className="p-6 bg-white/80 backdrop-blur-sm border-white/20 shadow-xl">
+              <div className="space-y-4">
+                <div className="flex items-center gap-3">
+                  <div className="w-8 h-8 rounded-lg bg-gradient-to-r from-blue-500 to-purple-500 flex items-center justify-center">
+                    <Upload className="w-4 h-4 text-white" />
+                  </div>
+                  <Label className="text-lg font-bold text-gray-900">Upload Image</Label>
+                </div>
                 <input
                   ref={fileInputRef}
-                  id="image-upload"
                   type="file"
                   accept="image/*"
                   onChange={handleImageUpload}
@@ -347,94 +402,121 @@ export const ImageEditor = () => {
                 />
                 <Button
                   onClick={() => fileInputRef.current?.click()}
+                  className="w-full h-14 bg-gradient-to-r from-blue-500 to-purple-500 hover:from-blue-600 hover:to-purple-600 text-white font-semibold rounded-xl border-0 shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-[1.02]"
+                >
+                  <Upload className="mr-3 h-5 w-5" />
+                  Upload foto
+                </Button>
+              </div>
+            </Card>
+
+            {/* Template Selection */}
+            <Card className="p-6 bg-white/80 backdrop-blur-sm border-white/20 shadow-xl">
+              <div className="space-y-6">
+                <div className="flex items-center gap-3">
+                  <div className="w-8 h-8 rounded-lg bg-gradient-to-r from-orange-500 to-red-500 flex items-center justify-center">
+                    <Sparkles className="w-4 h-4 text-white" />
+                  </div>
+                  <Label className="text-lg font-bold text-gray-900">Banner Templates</Label>
+                </div>
+                
+                <div className="grid gap-3">
+                  {templates.map((template) => {
+                    const Icon = template.icon;
+                    return (
+                      <Button
+                        key={template.id}
+                        onClick={() => handleTemplateSelect(template.id)}
+                        className={`h-16 rounded-xl font-bold text-sm transition-all duration-300 hover:scale-[1.02] relative overflow-hidden group ${
+                          selectedTemplate === template.id
+                            ? `bg-gradient-to-r ${template.color} text-white shadow-lg scale-[1.02]`
+                            : "bg-white hover:bg-gray-50 text-gray-700 border-2 border-gray-200 hover:border-gray-300"
+                        }`}
+                      >
+                        <div className="flex items-center justify-center gap-2 relative z-10">
+                          <Icon className="w-4 h-4" />
+                          <span>{template.label}</span>
+                        </div>
+                        {selectedTemplate === template.id && (
+                          <div className="absolute inset-0 bg-white/20 animate-pulse"></div>
+                        )}
+                      </Button>
+                    );
+                  })}
+                </div>
+              </div>
+            </Card>
+
+            {/* Actions */}
+            <Card className="p-6 bg-white/80 backdrop-blur-sm border-white/20 shadow-xl">
+              <div className="space-y-4">
+                <div className="flex items-center gap-3">
+                  <div className="w-8 h-8 rounded-lg bg-gradient-to-r from-green-500 to-teal-500 flex items-center justify-center">
+                    <Zap className="w-4 h-4 text-white" />
+                  </div>
+                  <Label className="text-lg font-bold text-gray-900">Actions</Label>
+                </div>
+                
+                <Button
+                  onClick={handleDownload}
+                  disabled={!uploadedImage}
+                  className="w-full h-12 bg-gradient-to-r from-green-500 to-teal-500 hover:from-green-600 hover:to-teal-600 text-white font-semibold rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-[1.02] disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
+                >
+                  <Download className="mr-2 h-4 w-4" />
+                  Download Foto
+                </Button>
+                
+                <Button
+                  onClick={handleClearCanvas}
                   variant="outline"
-                  className="w-full h-12 border-2 border-dashed border-upload-border hover:bg-primary/5"
+                  className="w-full h-12 bg-white/60 hover:bg-white/80 border-2 border-gray-200 hover:border-gray-300 font-semibold rounded-xl transition-all duration-300 hover:scale-[1.02]"
                 >
-                  <Upload className="mr-2 h-4 w-4" />
-                  Choose Image
+                  <RotateCcw className="mr-2 h-4 w-4" />
+                  Clear Canvas
                 </Button>
               </div>
-            </div>
+            </Card>
+          </div>
 
-            <div className="space-y-3">
-              <Label className="text-base font-semibold">
-                Select Banner Template
-              </Label>
-              <div className="grid grid-cols-2 gap-3">
-                <Button
-                  onClick={() => handleTemplateSelect("op aanvraag")}
-                  className={`h-12 ${selectedTemplate === "op aanvraag" ? "bg-[#ff8717] hover:bg-[#e67815] text-white" : "bg-gray-100 hover:bg-gray-200 text-gray-700"}`}
+          {/* Canvas Section */}
+          <Card className="xl:col-span-3 p-8 bg-white/80 backdrop-blur-sm border-white/20 shadow-xl">
+            <div className="space-y-6">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="w-8 h-8 rounded-lg bg-gradient-to-r from-purple-500 to-pink-500 flex items-center justify-center">
+                    <Sparkles className="w-4 h-4 text-white" />
+                  </div>
+                  <h3 className="text-2xl font-bold text-gray-900">Live Preview</h3>
+                </div>
+                <div className="flex items-center gap-2 px-3 py-1 bg-gray-100 rounded-full">
+                  <div className="w-2 h-2 bg-blue-400 rounded-full"></div>
+                  <span className="text-sm font-medium text-gray-600">
+                    {CANVAS_WIDTH} × {CANVAS_HEIGHT}px
+                  </span>
+                </div>
+              </div>
+              
+              <div className="relative">
+                <div 
+                  className="border-2 border-dashed border-gray-200 rounded-2xl overflow-hidden bg-gradient-to-br from-gray-50 to-gray-100 shadow-inner relative"
+                  style={{ width: `${CANVAS_WIDTH}px`, height: `${CANVAS_HEIGHT}px`, maxWidth: '100%' }}
                 >
-                  OP AANVRAAG
-                </Button>
-                <Button
-                  onClick={() => handleTemplateSelect("uitverkocht")}
-                  className={`h-12 ${selectedTemplate === "uitverkocht" ? "bg-[#ff8717] hover:bg-[#e67815] text-white" : "bg-gray-100 hover:bg-gray-200 text-gray-700"}`}
-                >
-                  UITVERKOCHT
-                </Button>
-                <Button
-                  onClick={() => handleTemplateSelect("uit assortiment")}
-                  className={`h-12 ${selectedTemplate === "uit assortiment" ? "bg-[#ff8717] hover:bg-[#e67815] text-white" : "bg-gray-100 hover:bg-gray-200 text-gray-700"}`}
-                >
-                  UIT ASSORTIMENT
-                </Button>
-                <Button
-                  onClick={() => handleTemplateSelect("aanbetaling vereist")}
-                  className={`h-12 ${selectedTemplate === "aanbetaling vereist" ? "bg-[#ff8717] hover:bg-[#e67815] text-white" : "bg-gray-100 hover:bg-gray-200 text-gray-700"}`}
-                >
-                  AANBETALING
-                </Button>
+                  <canvas 
+                    ref={canvasRef} 
+                    className="max-w-full max-h-full object-contain rounded-2xl"
+                  />
+                  {!uploadedImage && (
+                    <div className="absolute inset-0 flex flex-col items-center justify-center text-gray-400">
+                      <Upload className="w-16 h-16 mb-4 opacity-30" />
+                      <p className="text-xl font-semibold">Upload an image to get started</p>
+                      <p className="text-sm mt-2">Drag and drop or click to select</p>
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
-
-            <div className="space-y-3 pt-4">
-              <Button
-                onClick={() => addBanner()}
-                disabled={!uploadedImage}
-                className="w-full h-12 bg-[#ff8717] hover:bg-[#e67815] text-white"
-              >
-                Update Banner
-              </Button>
-              
-              <Button
-                onClick={handleClearCanvas}
-                variant="outline"
-                className="w-full h-12"
-              >
-                <RotateCcw className="mr-2 h-4 w-4" />
-                Clear Canvas
-              </Button>
-              
-              <Button
-                onClick={handleDownload}
-                disabled={!uploadedImage}
-                className="w-full h-12 bg-[#ff8717] hover:bg-[#e67815] text-white"
-              >
-                <Download className="mr-2 h-4 w-4" />
-                Download Image
-              </Button>
-            </div>
-          </div>
-        </Card>
-
-        <Card className="lg:col-span-2 p-6">
-          <div className="space-y-4">
-            <h3 className="text-lg font-semibold">Preview</h3>
-            <div 
-              className="border-2 border-border rounded-lg overflow-hidden bg-canvas-bg shadow-[var(--shadow-canvas)]"
-              style={{ width: `${CANVAS_WIDTH}px`, height: `${CANVAS_HEIGHT}px`, maxWidth: '100%' }}
-            >
-              <canvas 
-                ref={canvasRef} 
-                className="max-w-full max-h-full object-contain"
-              />
-            </div>
-            <p className="text-sm text-muted-foreground text-center">
-              Preview size: {CANVAS_WIDTH}x{CANVAS_HEIGHT}px | Download size: {IMAGE_WIDTH}x{IMAGE_HEIGHT}px
-            </p>
-          </div>
-        </Card>
+          </Card>
+        </div>
       </div>
     </div>
   );
