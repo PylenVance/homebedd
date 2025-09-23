@@ -3,7 +3,7 @@ import { Canvas as FabricCanvas, FabricImage, Polygon, FabricText, FabricObject,
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
-import { Upload, Download, RotateCcw, Sparkles, Zap, Clock, AlertTriangle, DollarSign } from "lucide-react";
+import { Upload, Download, RotateCcw, Sparkles, Zap, Clock, AlertTriangle, DollarSign, BadgeDollarSign } from "lucide-react";
 
 export const ImageEditor = () => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -39,6 +39,15 @@ export const ImageEditor = () => {
       color: "from-red-500 to-red-600",
       bgColor: "#EF4444",
       description: "Sold out"
+    },
+    {
+      id: "actie",
+      label: "ACTIE",
+      text: "ACTIE",
+      icon: BadgeDollarSign,
+      color: "from-red-500 to-red-600",
+      bgColor: "#44ef86ff",
+      description: "On sale"
     },
     {
       id: "beperkt",
